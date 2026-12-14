@@ -474,13 +474,19 @@
     launchCelebration();
   }
 
+  function setGiftsOpen(open) {
+    if (!elements.giftsToggle || !elements.giftsPanel) return;
+    elements.giftsToggle.setAttribute('aria-expanded', String(open));
+    elements.giftsPanel.classList.toggle('is-open', open);
+    elements.giftsPanel.setAttribute('aria-hidden', String(!open));
+  }
+
   function setupGiftsToggle() {
     if (!elements.giftsToggle || !elements.giftsPanel) return;
+    elements.giftsPanel.setAttribute('aria-hidden', 'true');
     elements.giftsToggle.addEventListener('click', () => {
       const open = elements.giftsToggle.getAttribute('aria-expanded') === 'true';
-      elements.giftsToggle.setAttribute('aria-expanded', String(!open));
-      elements.giftsPanel.classList.toggle('is-open', !open);
-      elements.giftsPanel.hidden = open;
+      setGiftsOpen(!open);
     });
   }
 
@@ -489,11 +495,7 @@
     stopCelebration();
     elements.body.classList.remove('revealed', 'reveal-settled', 'is-boy', 'is-girl', 'final-seconds');
     elements.panel.setAttribute('aria-hidden', 'true');
-    if (elements.giftsToggle && elements.giftsPanel) {
-      elements.giftsToggle.setAttribute('aria-expanded', 'false');
-      elements.giftsPanel.classList.remove('is-open');
-      elements.giftsPanel.hidden = true;
-    }
+    setGiftsOpen(false);
     applyCopy();
     resetDemoVoting();
     targetTime = getTargetTime();

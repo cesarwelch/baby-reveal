@@ -239,7 +239,7 @@
   function makePieces(count, colors, distribution) {
     return Array.from({ length: count }, (_, index) => {
       // Prelude: stagger pieces above the viewport so confetti eases in from the top.
-      const cascadeY = -20 - (index / count) * innerHeight * 0.95 - Math.random() * 40;
+      const cascadeY = -20 - (index / count) * innerHeight * 1.15 - Math.random() * 50;
       return {
         x: Math.random() * innerWidth,
         y: distribution === 'cascade' ? cascadeY : -30 - Math.random() * innerHeight * 0.45,
@@ -312,13 +312,16 @@
       p.y += p.v;
       p.x += p.w;
       if (celebrationMode === 'prelude') {
-        p.life -= 1;
-        if (p.life <= 0 || p.y > innerHeight + 20) {
+        // Only recycle once a piece leaves the bottom — never despawn mid-screen.
+        if (p.y > innerHeight + 24) {
           p.x = Math.random() * innerWidth;
-          // Keep recycling from above so the rain continues top-down.
-          p.y = -20 - Math.random() * 80;
-          p.life = 50 + Math.random() * 70;
+          p.y = -20 - Math.random() * 90;
+          p.v = 1.4 + Math.random() * 4.2;
+          p.w = (Math.random() - 0.5) * 2.2;
         }
+        // Wrap horizontally so side drift doesn't thin the rain.
+        if (p.x < -20) p.x = innerWidth + 20;
+        if (p.x > innerWidth + 20) p.x = -20;
       }
       ctx.save();
       ctx.globalAlpha = 1;
@@ -438,7 +441,7 @@
     celebrationMode = 'prelude';
     celebrationFrame = 0;
     fireworks = [];
-    celebrationPieces = makePieces(140, colors, 'cascade');
+    celebrationPieces = makePieces(180, colors, 'cascade');
     cancelAnimationFrame(animationId);
     drawCelebration(ctx);
   }

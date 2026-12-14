@@ -1,8 +1,6 @@
 # Baby Reveal
 
-Demo estático para una revelación de género. Las demostraciones activas están en `/demo-boy/` y `/demo-girl/`.
-
-Última actualización: preparado para el primer despliegue con GitHub Pages.
+Demo estático para una revelación de género. Las demostraciones activas van en `/demo-boy/` y `/demo-girl/`.
 
 ## Desarrollo local
 
@@ -10,9 +8,17 @@ Demo estático para una revelación de género. Las demostraciones activas está
 python3 -m http.server 4173
 ```
 
-Luego abre `http://localhost:4173/demo/`.
+Luego abre `http://localhost:4173/demo/` y elige niño o niña.
 
-La lógica compartida de contador y revelación está en `assets/reveal.js`. La configuración específica de cada ruta se declara en su HTML mediante `window.REVEAL_CONFIG`.
+`/demo-boy/` y `/demo-girl/` son mocks del momento del trigger: countdown corto, votos de ejemplo, fuegos, revelación y bloque de regalos. No escriben en la hoja real de votos.
+
+La lógica compartida está en `assets/reveal.js`.
+
+### Config rápida
+
+- `window.REVEAL_CONFIG` — fecha/hora, resultado (`boy`/`girl`), textos del reveal
+- `window.GIFTS_CONFIG` — enlace del registro y datos bancarios (en la página real dejar `registryUrl: ''` hasta tenerlos)
+- `window.VOTE_CONFIG` — endpoint vivo en `/`; en demos usa `mode: 'demo'` con tallas de ejemplo
 
 ## Publicación prevista
 

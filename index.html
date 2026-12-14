@@ -3,18 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fff9f4" />
+    <meta name="theme-color" content="#fffdf9" />
     <meta name="description" content="Una dulce sorpresa está por llegar." />
     <title>Una dulce sorpresa</title>
-    <link rel="stylesheet" href="assets/styles.css?v=mobile-counter-v1" />
+    <link rel="stylesheet" href="assets/styles.css?v=mobile-tall-v2" />
   </head>
   <body>
     <canvas id="celebration-canvas" aria-hidden="true"></canvas>
+    <div class="hero-frame" aria-hidden="true"></div>
     <div class="sky-decoration" aria-hidden="true"><span class="cloud cloud-one"></span><span class="cloud cloud-two"></span><span class="spark spark-one">✦</span><span class="spark spark-two">✦</span><span class="spark spark-three">✦</span></div>
     <main class="reveal-shell" aria-live="polite">
       <p class="eyebrow">Una pequeña sorpresa está por llegar</p>
       <h1 class="hero-title">¿Quién será<br /><em>nuestro pequeño</em><br />amor?</h1>
-      <p class="event-note">24 de diciembre · 10:00 p. m. · hora de Honduras</p>
+      <p class="event-note">20 de diciembre · 7:00 p. m. · hora de Honduras</p>
       <section class="countdown-card" aria-label="Cuenta regresiva"><div class="clock" aria-hidden="true"><span class="clock-dot"></span><span class="hand hand-hour"></span><span class="hand hand-minute"></span><span class="hand hand-second"></span><span class="tick t12"></span><span class="tick t3"></span><span class="tick t6"></span><span class="tick t9"></span></div><div class="counter" aria-label="Tiempo restante"><div><strong id="days">00</strong><span>días</span></div><i>:</i><div><strong id="hours">00</strong><span>horas</span></div><i>:</i><div><strong id="minutes">00</strong><span>min.</span></div><i>:</i><div><strong id="seconds">00</strong><span>seg.</span></div></div></section>
       <p class="tiny-note">Prepárate para la sorpresa ✦</p>
       <section class="vote-card" id="vote-section" aria-labelledby="vote-title">
@@ -27,14 +28,74 @@
         </div>
         <p class="vote-status" id="vote-status">Cargando votos…</p>
         <div class="vote-results" id="vote-results" aria-live="polite" hidden>
+          <div class="vote-meter" aria-hidden="true">
+            <div class="vote-meter-track">
+              <div class="vote-meter-boy" id="boy-meter" style="width:50%"></div>
+              <div class="vote-meter-girl" id="girl-meter" style="width:50%"></div>
+            </div>
+            <div class="vote-meter-labels"><span id="boy-percent">50%</span><span id="girl-percent">50%</span></div>
+          </div>
           <div class="vote-tally boy-tally"><div class="vote-icon-row" id="boy-icons" aria-hidden="true"></div><p><strong id="boy-count">0</strong> <span>Baby Boy</span></p></div>
           <div class="vote-tally girl-tally"><div class="vote-icon-row" id="girl-icons" aria-hidden="true"></div><p><strong id="girl-count">0</strong> <span>Baby Girl</span></p></div>
         </div>
       </section>
     </main>
-    <section class="reveal-panel" aria-hidden="true"><div class="reveal-glow"></div><div class="balloon b-one"></div><div class="balloon b-two"></div><div class="balloon b-three"></div><div class="reveal-copy"><p class="eyebrow">La espera terminó</p><h2>Logan José</h2><p>Te esperamos con mucho amor.</p></div></section>
-    <script>window.REVEAL_CONFIG={mode:'real',targetTime:'2026-12-25T04:00:00.000Z',result:'boy',title:'Logan José',subtitle:'Te esperamos con mucho amor.'};</script>
+    <section class="reveal-panel" aria-hidden="true">
+      <div class="reveal-glow"></div>
+      <div class="reveal-bow" aria-hidden="true"></div>
+            <div class="balloon-field" aria-hidden="true">
+        <div class="balloon b-1"></div><div class="balloon b-2"></div><div class="balloon b-3"></div>
+        <div class="balloon b-4"></div><div class="balloon b-5"></div><div class="balloon b-6"></div>
+        <div class="balloon b-7"></div><div class="balloon b-8"></div><div class="balloon b-9"></div>
+        <div class="balloon b-10"></div><div class="balloon b-11"></div><div class="balloon b-12"></div>
+        <div class="balloon b-13"></div><div class="balloon b-14"></div>
+      </div>
+      <div class="reveal-copy">
+        <p class="eyebrow">La espera terminó</p>
+        <h2 id="result-title">¡Es…!</h2>
+        <p id="result-subtitle">Te esperamos con mucho amor.</p>
+        <div class="gifts-wrap">
+          <button class="gifts-toggle" id="gifts-toggle" type="button" aria-expanded="false" aria-controls="gifts-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 7h-2.18A3 3 0 0 0 13 4.76L12 4l-1-.24A3 3 0 0 0 6.18 7H4a1 1 0 0 0-1 1v3h9v-1h2v1h9V8a1 1 0 0 0-1-1ZM9.5 7a1.5 1.5 0 0 1 0-3c.5 0 1 .25 1.5.76L12 5.5l1 .74c.5-.51 1-.76 1.5-.76a1.5 1.5 0 0 1 0 3Zm1.5 5H3v7a2 2 0 0 0 2 2h6Zm1 0v9h6a2 2 0 0 0 2-2v-7Z"/></svg>
+            <span>Regalos y detalles</span>
+          </button>
+          <aside class="gifts-panel" id="gifts-panel" hidden>
+            <p class="gifts-intro">Si quieres acompañarnos con un detalle, aquí estará todo.</p>
+            <a class="registry-link is-pending" id="registry-link" href="#" aria-disabled="true">Registro · próximamente</a>
+            <dl class="bank-details">
+              <dt>Banco</dt><dd id="bank-name">Por confirmar</dd>
+              <dt>Titular</dt><dd id="bank-account-name">Por confirmar</dd>
+              <dt>Número de cuenta</dt><dd id="bank-account-number">Por confirmar</dd>
+              <dt>Tipo</dt><dd id="bank-account-type">Por confirmar</dd>
+            </dl>
+            <p class="bank-note" id="bank-note">Pronto publicaremos el enlace del registro y los datos bancarios.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+    <script>
+      // Reveal: Dec 20, 2026 · 7:00 p.m. America/Tegucigalpa
+      window.REVEAL_CONFIG = {
+        mode: 'real',
+        targetTime: '2026-12-21T01:00:00.000Z',
+        result: 'boy',
+        title: '¡Es niño!',
+        subtitle: 'Te esperamos con mucho amor.'
+      };
+
+      // Swap these once the stakeholder sends the real details.
+      window.GIFTS_CONFIG = {
+        registryUrl: '',
+        registryLabel: 'Abrir registro de regalos',
+        pendingLabel: 'Registro · próximamente',
+        bankName: 'Por confirmar',
+        accountName: 'Por confirmar',
+        accountNumber: 'Por confirmar',
+        accountType: 'Por confirmar',
+        note: 'Pronto publicaremos el enlace del registro y los datos bancarios.'
+      };
+    </script>
     <script>window.VOTE_CONFIG={endpoint:'https://script.google.com/macros/s/AKfycbzG3wJDyvJ7oHPErX0DNwCRhlutBwt7Xx0BfoXmJ38LbPHmCWQFD8IIuujLemhhOkUb/exec'};</script>
-    <script src="assets/reveal.js?v=mobile-compact-v1"></script>
+    <script src="assets/reveal.js?v=confetti-cascade-v1"></script>
   </body>
 </html>

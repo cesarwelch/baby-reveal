@@ -1,30 +1,87 @@
 (() => {
   const config = window.REVEAL_CONFIG || {};
+  const giftsConfig = window.GIFTS_CONFIG || {};
   const elements = {
     body: document.body,
     panel: document.querySelector('.reveal-panel'),
+    title: document.querySelector('#result-title'),
+    subtitle: document.querySelector('#result-subtitle'),
     days: document.querySelector('#days'), hours: document.querySelector('#hours'),
     minutes: document.querySelector('#minutes'), seconds: document.querySelector('#seconds'),
     secondHand: document.querySelector('.hand-second'), minuteHand: document.querySelector('.hand-minute'), hourHand: document.querySelector('.hand-hour'),
-    restart: document.querySelector('#restart'), canvas: document.querySelector('#celebration-canvas')
+    restart: document.querySelector('#restart'), canvas: document.querySelector('#celebration-canvas'),
+    registryLink: document.querySelector('#registry-link'),
+    bankName: document.querySelector('#bank-name'),
+    bankAccountName: document.querySelector('#bank-account-name'),
+    bankAccountNumber: document.querySelector('#bank-account-number'),
+    bankAccountType: document.querySelector('#bank-account-type'),
+    bankNote: document.querySelector('#bank-note'),
+    giftsToggle: document.querySelector('#gifts-toggle'),
+    giftsPanel: document.querySelector('#gifts-panel')
   };
   const voteConfig = window.VOTE_CONFIG;
+  const isDemoVotes = Boolean(voteConfig?.mode === 'demo');
+  const voteStorageKey = isDemoVotes ? 'baby-reveal-demo-vote' : 'baby-reveal-vote';
   const voteElements = voteConfig ? {
     section: document.querySelector('#vote-section'), buttons: document.querySelectorAll('[data-vote]'),
     status: document.querySelector('#vote-status'), results: document.querySelector('#vote-results'),
     boyCount: document.querySelector('#boy-count'), girlCount: document.querySelector('#girl-count'),
-    boyIcons: document.querySelector('#boy-icons'), girlIcons: document.querySelector('#girl-icons')
+    boyIcons: document.querySelector('#boy-icons'), girlIcons: document.querySelector('#girl-icons'),
+    boyMeter: document.querySelector('#boy-meter'), girlMeter: document.querySelector('#girl-meter'),
+    boyPercent: document.querySelector('#boy-percent'), girlPercent: document.querySelector('#girl-percent')
   } : null;
   if (!elements.panel) return;
   const pad = value => String(Math.max(0, value)).padStart(2, '0');
   let targetTime;
   let timer;
   let revealed = false;
+  let preludeActive = false;
+  let celebrationFrame = 0;
+  let celebrationPieces = [];
+  let fireworks = [];
+  let celebrationMode = null;
+  let animationId = 0;
+  let nextFireworkAt = 0;
+  let demoVotes = {
+    boy: voteConfig?.seed?.boy ?? 12,
+    girl: voteConfig?.seed?.girl ?? 15
+  };
 
   function getTargetTime() {
     if (config.mode === 'demo') return Date.now() + (config.demoDurationMs || 10000);
     // La página real usará un instante ISO convertido previamente desde America/Tegucigalpa.
     return new Date(config.targetTime).getTime();
+  }
+
+  function applyCopy() {
+    if (elements.title && config.title) elements.title.textContent = config.title;
+    if (elements.subtitle && config.subtitle) elements.subtitle.textContent = config.subtitle;
+  }
+
+  function applyGifts() {
+    const hasRegistry = Boolean(giftsConfig.registryUrl);
+    if (elements.registryLink) {
+      if (hasRegistry) {
+        elements.registryLink.href = giftsConfig.registryUrl;
+        elements.registryLink.textContent = giftsConfig.registryLabel || 'Abrir registro de regalos';
+        elements.registryLink.classList.remove('is-pending');
+        elements.registryLink.removeAttribute('aria-disabled');
+        elements.registryLink.target = '_blank';
+        elements.registryLink.rel = 'noopener noreferrer';
+      } else {
+        elements.registryLink.href = '#';
+        elements.registryLink.textContent = giftsConfig.pendingLabel || 'Registro · próximamente';
+        elements.registryLink.classList.add('is-pending');
+        elements.registryLink.setAttribute('aria-disabled', 'true');
+        elements.registryLink.removeAttribute('target');
+        elements.registryLink.removeAttribute('rel');
+      }
+    }
+    if (elements.bankName) elements.bankName.textContent = giftsConfig.bankName || 'Por confirmar';
+    if (elements.bankAccountName) elements.bankAccountName.textContent = giftsConfig.accountName || 'Por confirmar';
+    if (elements.bankAccountNumber) elements.bankAccountNumber.textContent = giftsConfig.accountNumber || 'Por confirmar';
+    if (elements.bankAccountType) elements.bankAccountType.textContent = giftsConfig.accountType || 'Por confirmar';
+    if (elements.bankNote) elements.bankNote.textContent = giftsConfig.note || '';
   }
 
   function renderClock() {
@@ -46,7 +103,10 @@
     const seconds = totalSeconds % 60;
     elements.days.textContent = pad(days); elements.hours.textContent = pad(hours);
     elements.minutes.textContent = pad(minutes); elements.seconds.textContent = pad(seconds);
-    elements.body.classList.toggle('final-seconds', totalSeconds <= 10 && totalSeconds > 0);
+    const inFinalSeconds = totalSeconds <= 10 && totalSeconds > 0;
+    elements.body.classList.toggle('final-seconds', inFinalSeconds);
+    if (inFinalSeconds && !preludeActive && !revealed) startPrelude();
+    if ((!inFinalSeconds || revealed) && preludeActive && celebrationMode === 'prelude') stopCelebration();
     if (voteElements?.section && !remaining) {
       voteElements.section.classList.add('voting-closed');
       voteElements.status.textContent = 'Los votos están cerrados. La sorpresa está por llegar.';
@@ -58,17 +118,30 @@
 
   function renderVotes(data) {
     if (!voteElements || !data) return;
-    voteElements.boyCount.textContent = data.boy || 0;
-    voteElements.girlCount.textContent = data.girl || 0;
-    renderVoteIcons(voteElements.boyIcons, data.boy || 0, 'tie');
-    renderVoteIcons(voteElements.girlIcons, data.girl || 0, 'dress');
+    const boy = data.boy || 0;
+    const girl = data.girl || 0;
+    const total = boy + girl;
+    const boyShare = total ? Math.round((boy / total) * 100) : 50;
+    const girlShare = total ? 100 - boyShare : 50;
+    voteElements.boyCount.textContent = boy;
+    voteElements.girlCount.textContent = girl;
+    if (voteElements.boyMeter) voteElements.boyMeter.style.width = `${boyShare}%`;
+    if (voteElements.girlMeter) voteElements.girlMeter.style.width = `${girlShare}%`;
+    if (voteElements.boyPercent) voteElements.boyPercent.textContent = `${boyShare}%`;
+    if (voteElements.girlPercent) voteElements.girlPercent.textContent = `${girlShare}%`;
+    renderVoteIcons(voteElements.boyIcons, boy, 'tie');
+    renderVoteIcons(voteElements.girlIcons, girl, 'dress');
     voteElements.results.hidden = false;
-    const storedVote = localStorage.getItem('baby-reveal-vote');
+    const storedVote = localStorage.getItem(voteStorageKey);
     if (storedVote) {
-      voteElements.status.textContent = 'Tu voto quedó guardado. ¡Gracias!';
+      voteElements.status.textContent = isDemoVotes
+        ? 'Tu voto de demo quedó guardado. ¡Gracias!'
+        : 'Tu voto quedó guardado. ¡Gracias!';
       voteElements.buttons.forEach(button => { button.disabled = true; button.classList.toggle('is-selected', button.dataset.vote === storedVote); });
     } else {
-      voteElements.status.textContent = 'Los resultados se actualizan en vivo.';
+      voteElements.status.textContent = isDemoVotes
+        ? 'Demo: los totales son de ejemplo y no afectan la página real.'
+        : 'Los resultados se actualizan en vivo.';
     }
   }
 
@@ -97,6 +170,12 @@
 
   function requestVotes(vote) {
     if (!voteConfig || !voteElements) return;
+    if (isDemoVotes) {
+      if (vote === 'boy') demoVotes.boy += 1;
+      if (vote === 'girl') demoVotes.girl += 1;
+      renderVotes({ ...demoVotes });
+      return;
+    }
     const params = new URLSearchParams();
     if (vote) params.set('vote', vote);
     fetch(`${voteConfig.endpoint}?${params}`, { cache: 'no-store' })
@@ -110,52 +189,325 @@
       });
   }
 
+  function resetDemoVoting() {
+    if (!voteElements || !isDemoVotes) return;
+    localStorage.removeItem(voteStorageKey);
+    demoVotes = {
+      boy: voteConfig?.seed?.boy ?? 12,
+      girl: voteConfig?.seed?.girl ?? 15
+    };
+    voteElements.section?.classList.remove('voting-closed');
+    voteElements.buttons.forEach(button => {
+      button.disabled = false;
+      button.classList.remove('is-selected');
+    });
+    renderVotes({ ...demoVotes });
+  }
+
   function setupVoting() {
     if (!voteElements) return;
     voteElements.buttons.forEach(button => button.addEventListener('click', () => {
-      if (localStorage.getItem('baby-reveal-vote')) return;
+      if (localStorage.getItem(voteStorageKey)) return;
       const vote = button.dataset.vote;
-      localStorage.setItem('baby-reveal-vote', vote);
+      localStorage.setItem(voteStorageKey, vote);
       voteElements.status.textContent = 'Guardando tu voto…';
       voteElements.buttons.forEach(item => { item.disabled = true; });
       requestVotes(vote);
     }));
-    requestVotes();
+    if (isDemoVotes) renderVotes({ ...demoVotes });
+    else requestVotes();
+  }
+
+  function celebrationColors() {
+    return config.result === 'boy'
+      ? ['#75b9ff', '#4f91df', '#234a9f', '#ffffff', '#f7d36c', '#a8d8ff']
+      : ['#f7a9c5', '#ef9cbb', '#d95991', '#ffffff', '#f7d36c', '#ffd0e0'];
+  }
+
+  function prepareCanvas() {
+    const canvas = elements.canvas;
+    if (!canvas) return null;
+    const ctx = canvas.getContext('2d');
+    canvas.width = innerWidth * devicePixelRatio;
+    canvas.height = innerHeight * devicePixelRatio;
+    canvas.style.width = `${innerWidth}px`;
+    canvas.style.height = `${innerHeight}px`;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    return ctx;
+  }
+
+  function makePieces(count, colors, distribution) {
+    return Array.from({ length: count }, (_, index) => {
+      // Prelude: stagger pieces above the viewport so confetti eases in from the top.
+      const cascadeY = -20 - (index / count) * innerHeight * 0.95 - Math.random() * 40;
+      return {
+        x: Math.random() * innerWidth,
+        y: distribution === 'cascade' ? cascadeY : -30 - Math.random() * innerHeight * 0.45,
+        r: 2.5 + Math.random() * 5,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        v: 1.4 + Math.random() * 4.2,
+        w: (Math.random() - 0.5) * 2.2,
+        life: 40 + Math.random() * 80
+      };
+    });
+  }
+
+  function makeFirework(colors) {
+    const x = innerWidth * (0.12 + Math.random() * 0.76);
+    const targetY = innerHeight * (0.14 + Math.random() * 0.38);
+    return {
+      phase: 'rocket',
+      x,
+      y: innerHeight + 12,
+      targetY,
+      vx: (Math.random() - 0.5) * 1.8,
+      vy: -(8.5 + Math.random() * 4.2),
+      color: colors[Math.floor(Math.random() * colors.length)],
+      trail: [],
+      sparks: [],
+      flash: 0,
+      life: 0
+    };
+  }
+
+  function explodeFirework(firework, colors) {
+    const sparkCount = 70 + Math.floor(Math.random() * 40);
+    firework.phase = 'burst';
+    firework.flash = 1;
+    firework.life = 90 + Math.floor(Math.random() * 30);
+    firework.sparks = Array.from({ length: sparkCount }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / sparkCount + Math.random() * 0.18;
+      const speed = 2.4 + Math.random() * 6.2;
+      return {
+        x: firework.x,
+        y: firework.y,
+        px: firework.x,
+        py: firework.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 1.6 + Math.random() * 2.4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1
+      };
+    });
+  }
+
+  function stopCelebration() {
+    preludeActive = false;
+    celebrationMode = null;
+    celebrationPieces = [];
+    fireworks = [];
+    nextFireworkAt = 0;
+    cancelAnimationFrame(animationId);
+    const canvas = elements.canvas;
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+  }
+
+  function drawConfetti(ctx) {
+    celebrationPieces.forEach(p => {
+      p.y += p.v;
+      p.x += p.w;
+      if (celebrationMode === 'prelude') {
+        p.life -= 1;
+        if (p.life <= 0 || p.y > innerHeight + 20) {
+          p.x = Math.random() * innerWidth;
+          // Keep recycling from above so the rain continues top-down.
+          p.y = -20 - Math.random() * 80;
+          p.life = 50 + Math.random() * 70;
+        }
+      }
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(celebrationFrame * 0.03 + p.x * 0.01);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+      ctx.restore();
+    });
+  }
+
+  function drawFireworks(ctx, colors) {
+    if (celebrationMode === 'finale' && celebrationFrame >= nextFireworkAt && celebrationFrame < 220) {
+      fireworks.push(makeFirework(colors));
+      if (Math.random() > 0.45) fireworks.push(makeFirework(colors));
+      nextFireworkAt = celebrationFrame + 10 + Math.floor(Math.random() * 12);
+    }
+
+    fireworks = fireworks.filter(firework => {
+      if (firework.phase === 'rocket') {
+        firework.trail.push({ x: firework.x, y: firework.y, alpha: 0.85 });
+        if (firework.trail.length > 14) firework.trail.shift();
+        firework.x += firework.vx;
+        firework.y += firework.vy;
+        firework.vy += 0.09;
+
+        firework.trail.forEach((dot, index) => {
+          ctx.beginPath();
+          ctx.fillStyle = firework.color;
+          ctx.globalAlpha = (dot.alpha * (index + 1)) / firework.trail.length;
+          ctx.arc(dot.x, dot.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.beginPath();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff7d1';
+        ctx.arc(firework.x, firework.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (firework.y <= firework.targetY || firework.vy >= -1.1) {
+          explodeFirework(firework, colors);
+        }
+        return true;
+      }
+
+      firework.life -= 1;
+      if (firework.flash > 0) {
+        ctx.beginPath();
+        ctx.globalAlpha = firework.flash * 0.55;
+        ctx.fillStyle = '#fff';
+        ctx.arc(firework.x, firework.y, 18 + (1 - firework.flash) * 28, 0, Math.PI * 2);
+        ctx.fill();
+        firework.flash = Math.max(0, firework.flash - 0.08);
+      }
+
+      firework.sparks.forEach(spark => {
+        spark.px = spark.x;
+        spark.py = spark.y;
+        spark.x += spark.vx;
+        spark.y += spark.vy;
+        spark.vy += 0.04;
+        spark.vx *= 0.986;
+        spark.alpha = Math.max(0, firework.life / 90);
+
+        ctx.beginPath();
+        ctx.strokeStyle = spark.color;
+        ctx.globalAlpha = spark.alpha;
+        ctx.lineWidth = spark.r;
+        ctx.lineCap = 'round';
+        ctx.moveTo(spark.px, spark.py);
+        ctx.lineTo(spark.x, spark.y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.globalAlpha = spark.alpha * 0.75;
+        ctx.fillStyle = '#fff';
+        ctx.arc(spark.x, spark.y, Math.max(1.2, spark.r * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      return firework.life > 0;
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCelebration(ctx) {
+    const colors = celebrationColors();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+    // Soft trails for fireworks look better with lighter blend.
+    if (celebrationMode === 'finale') {
+      ctx.globalCompositeOperation = 'lighter';
+      drawFireworks(ctx, colors);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    drawConfetti(ctx);
+    celebrationFrame += 1;
+
+    const finaleDone = celebrationMode === 'finale'
+      && celebrationFrame > 320
+      && fireworks.length === 0;
+
+    if (finaleDone) {
+      stopCelebration();
+      return;
+    }
+    animationId = requestAnimationFrame(() => drawCelebration(ctx));
+  }
+
+  function startPrelude() {
+    const ctx = prepareCanvas();
+    if (!ctx) return;
+    // Stronger colors so confetti stays visible across the full ivory landing page.
+    const colors = ['#d5a83d', '#efb3c8', '#7eb8ef', '#e8c56d', '#d66a95', '#4f91df', '#f0c45c'];
+    preludeActive = true;
+    celebrationMode = 'prelude';
+    celebrationFrame = 0;
+    fireworks = [];
+    celebrationPieces = makePieces(140, colors, 'cascade');
+    cancelAnimationFrame(animationId);
+    drawCelebration(ctx);
+  }
+
+  function launchCelebration() {
+    const ctx = prepareCanvas();
+    if (!ctx) return;
+    const colors = celebrationColors();
+    preludeActive = false;
+    celebrationMode = 'finale';
+    celebrationFrame = 0;
+    nextFireworkAt = 0;
+    fireworks = [makeFirework(colors), makeFirework(colors), makeFirework(colors)];
+    celebrationPieces = makePieces(170, colors, 'top');
+    cancelAnimationFrame(animationId);
+    drawCelebration(ctx);
   }
 
   function reveal() {
     revealed = true;
     clearInterval(timer);
+    stopCelebration();
+    applyCopy();
+    elements.body.classList.remove('reveal-settled');
     elements.body.classList.add('revealed', config.result === 'boy' ? 'is-boy' : 'is-girl');
     elements.panel.setAttribute('aria-hidden', 'false');
+    const settle = () => {
+      elements.body.classList.add('reveal-settled');
+      elements.panel.removeEventListener('transitionend', settle);
+    };
+    elements.panel.addEventListener('transitionend', settle);
+    window.setTimeout(settle, 1400);
     launchCelebration();
+  }
+
+  function setupGiftsToggle() {
+    if (!elements.giftsToggle || !elements.giftsPanel) return;
+    elements.giftsToggle.addEventListener('click', () => {
+      const open = elements.giftsToggle.getAttribute('aria-expanded') === 'true';
+      elements.giftsToggle.setAttribute('aria-expanded', String(!open));
+      elements.giftsPanel.classList.toggle('is-open', !open);
+      elements.giftsPanel.hidden = open;
+    });
   }
 
   function start() {
     revealed = false;
-    elements.body.classList.remove('revealed', 'is-boy', 'is-girl', 'final-seconds');
+    stopCelebration();
+    elements.body.classList.remove('revealed', 'reveal-settled', 'is-boy', 'is-girl', 'final-seconds');
+    elements.panel.setAttribute('aria-hidden', 'true');
+    if (elements.giftsToggle && elements.giftsPanel) {
+      elements.giftsToggle.setAttribute('aria-expanded', 'false');
+      elements.giftsPanel.classList.remove('is-open');
+      elements.giftsPanel.hidden = true;
+    }
+    applyCopy();
+    resetDemoVoting();
     targetTime = getTargetTime();
     clearInterval(timer); tick(); timer = setInterval(tick, 100);
   }
 
-  function launchCelebration() {
-    const canvas = elements.canvas, ctx = canvas.getContext('2d');
-    const colors = config.result === 'boy' ? ['#75b9ff','#234a9f','#fff','#f7d36c'] : ['#f7a9c5','#d95991','#fff','#f7d36c'];
-    canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
-    canvas.style.width = `${innerWidth}px`; canvas.style.height = `${innerHeight}px`;
-    ctx.scale(devicePixelRatio, devicePixelRatio);
-    const pieces = Array.from({ length: 170 }, () => ({ x: Math.random() * innerWidth, y: -30 - Math.random() * innerHeight, r: 3 + Math.random() * 5, c: colors[Math.floor(Math.random() * colors.length)], v: 2 + Math.random() * 5, w: (Math.random() - .5) * 2 }));
-    let frame = 0;
-    const draw = () => {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      pieces.forEach(p => { p.y += p.v; p.x += p.w; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(frame * .03); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); });
-      frame++; if (frame < 210) requestAnimationFrame(draw); else ctx.clearRect(0, 0, innerWidth, innerHeight);
-    };
-    draw();
-  }
-
+  applyCopy();
+  applyGifts();
+  setupGiftsToggle();
   elements.restart?.addEventListener('click', start);
-  window.addEventListener('resize', () => { if (revealed) launchCelebration(); });
+  window.addEventListener('resize', () => {
+    if (celebrationMode === 'finale') launchCelebration();
+    else if (celebrationMode === 'prelude') startPrelude();
+  });
   setupVoting();
   start();
 })();

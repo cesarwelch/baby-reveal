@@ -486,10 +486,18 @@
 
   function setupGiftsToggle() {
     if (!elements.giftsToggle || !elements.giftsPanel) return;
+    const wrap = elements.giftsToggle.closest('.gifts-wrap');
     elements.giftsPanel.setAttribute('aria-hidden', 'true');
-    elements.giftsToggle.addEventListener('click', () => {
+    elements.giftsToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
       const open = elements.giftsToggle.getAttribute('aria-expanded') === 'true';
       setGiftsOpen(!open);
+    });
+    document.addEventListener('click', (event) => {
+      if (!wrap || !wrap.contains(event.target)) setGiftsOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setGiftsOpen(false);
     });
   }
 

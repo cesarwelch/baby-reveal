@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#fffdf9" />
     <meta name="description" content="Vista previa del momento de revelación: niño." />
     <title>Una dulce sorpresa · Demo niño</title>
-    <link rel="stylesheet" href="../assets/styles.css?v=title-tones-v1" />
+    <link rel="stylesheet" href="../assets/styles.css?v=gifts-fab-v1" />
   </head>
   <body>
     <canvas id="celebration-canvas" aria-hidden="true"></canvas>
@@ -55,28 +55,26 @@
         <p class="eyebrow">La espera terminó</p>
         <h2 id="result-title">¡Es niño!</h2>
         <p id="result-subtitle">Te esperamos con mucho amor.</p>
-        <div class="gifts-wrap">
-          <button class="gifts-toggle" id="gifts-toggle" type="button" aria-expanded="false" aria-controls="gifts-panel">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 7h-2.18A3 3 0 0 0 13 4.76L12 4l-1-.24A3 3 0 0 0 6.18 7H4a1 1 0 0 0-1 1v3h9v-1h2v1h9V8a1 1 0 0 0-1-1ZM9.5 7a1.5 1.5 0 0 1 0-3c.5 0 1 .25 1.5.76L12 5.5l1 .74c.5-.51 1-.76 1.5-.76a1.5 1.5 0 0 1 0 3Zm1.5 5H3v7a2 2 0 0 0 2 2h6Zm1 0v9h6a2 2 0 0 0 2-2v-7Z"/></svg>
-            <span>Regalos y detalles</span>
-          </button>
-          <aside class="gifts-panel" id="gifts-panel" aria-hidden="true">
-            <div class="gifts-panel-inner">
-              <div class="gifts-panel-card">
-  <p class="gifts-intro">Si quieres acompañarnos con un detalle, aquí estará todo.</p>
-              <a class="registry-link" id="registry-link" href="https://example.com/registro">Abrir registro de regalos</a>
-              <dl class="bank-details">
-                <dt>Banco</dt><dd id="bank-name">Por confirmar</dd>
-                <dt>Titular</dt><dd id="bank-account-name">Por confirmar</dd>
-                <dt>Número de cuenta</dt><dd id="bank-account-number">Por confirmar</dd>
-                <dt>Tipo</dt><dd id="bank-account-type">Por confirmar</dd>
-              </dl>
-              <p class="bank-note" id="bank-note">Ejemplo de cómo se verá esta sección con los datos reales.</p>
-              </div>
-            </div>
-          </aside>
-        </div>
         <button class="restart-button" id="restart" type="button">Ver la demo otra vez <span>↻</span></button>
+      </div>
+      <div class="gifts-wrap">
+        <aside class="gifts-panel" id="gifts-panel" aria-hidden="true">
+          <div class="gifts-panel-card">
+            <p class="gifts-intro">Si quieres acompañarnos con un detalle, aquí estará todo.</p>
+            <a class="registry-link" id="registry-link" href="https://example.com/registro">Abrir registro de regalos</a>
+            <dl class="bank-details">
+              <dt>Banco</dt><dd id="bank-name">Por confirmar</dd>
+              <dt>Titular</dt><dd id="bank-account-name">Por confirmar</dd>
+              <dt>Número de cuenta</dt><dd id="bank-account-number">Por confirmar</dd>
+              <dt>Tipo</dt><dd id="bank-account-type">Por confirmar</dd>
+            </dl>
+            <p class="bank-note" id="bank-note">Ejemplo de cómo se verá esta sección con los datos reales.</p>
+          </div>
+        </aside>
+        <button class="gifts-toggle" id="gifts-toggle" type="button" aria-expanded="false" aria-controls="gifts-panel" aria-label="Regalos y detalles">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 7h-2.18A3 3 0 0 0 13 4.76L12 4l-1-.24A3 3 0 0 0 6.18 7H4a1 1 0 0 0-1 1v3h9v-1h2v1h9V8a1 1 0 0 0-1-1ZM9.5 7a1.5 1.5 0 0 1 0-3c.5 0 1 .25 1.5.76L12 5.5l1 .74c.5-.51 1-.76 1.5-.76a1.5 1.5 0 0 1 0 3Zm1.5 5H3v7a2 2 0 0 0 2 2h6Zm1 0v9h6a2 2 0 0 0 2-2v-7Z"/></svg>
+          <span>Regalos</span>
+        </button>
       </div>
     </section>
     <script>
@@ -105,6 +103,6 @@
         seed: { boy: 14, girl: 11 }
       };
     </script>
-    <script src="../assets/reveal.js?v=confetti-both-v1"></script>
+    <script src="../assets/reveal.js?v=gifts-fab-v1"></script>
   </body>
 </html>
